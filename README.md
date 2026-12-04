@@ -1,37 +1,79 @@
-# Portafolio de Rodrigo Tamacas — Proyecto integrador (Unidad IV)
+# Portafolio de Rodrigo Tamacas (HTML + CSS + JavaScript + React)
 
-Evolución del mismo sitio: **HTML** (estructura) → **CSS** (diseño responsive) → **JavaScript** (arrays, eventos, DOM) → **React + Vite + Git + despliegue + HTTPS + IA**.
+Versión final del proyecto integrador. Evolución por unidades:
 
-## Estructura
-- `src/components/` — componentes React (`Habilidades`, `Proyectos`, `Chatbot`) con props y estado.
-- `src/data.js` — arrays de habilidades y proyectos (la lógica de la Unidad III).
-- `server.js` — servidor Express: sirve el sitio, redirige a HTTPS y expone `/api/chat`.
-- La **clave de IA vive solo en el servidor** (variable de entorno); el navegador nunca la ve.
+- **Unidad I-II:** estructura HTML5 semántica y estilos CSS (grid, flex, responsive).
+- **Unidad III:** JavaScript (arrays de objetos, funciones, condicionales, eventos, DOM).
+- **Unidad IV:** migración a **React + Vite** (componentes, props, `useState`, renderizado de listas).
 
-## Ejecutar en local
+## Cómo ejecutarlo
+
 ```bash
 npm install
-cp .env.example .env        # y pon tu ANTHROPIC_API_KEY
-npm run api                 # terminal 1: servidor en :3001 (carga .env con: node --env-file=.env server.js)
-npm run dev                 # terminal 2: Vite en :5173 (proxy hacia /api)
+npm run dev      # servidor de desarrollo
+npm run build    # genera la carpeta dist para publicar
 ```
-Con Node 20+: `node --env-file=.env server.js`.
 
-## Producción / HTTPS local
+## Estructura
+
+```
+src/
+  data.js                  # arrays de habilidades, proyectos, galería, enlaces
+  App.jsx                  # composición de la página
+  components/
+    Header, Nav, Footer, Contacto
+    Habilidades + TarjetaHabilidad
+    Proyectos  + TarjetaProyecto   # filtro con useState
+  styles.css               # CSS de las unidades anteriores
+public/imagenes/           # coloca aquí tus imágenes (mismos nombres que antes)
+```
+
+## Qué cambió respecto a la Unidad III
+
+| Antes (JS puro)                         | Ahora (React)                          |
+| --------------------------------------- | -------------------------------------- |
+| `document.createElement` + `append`     | JSX dentro de componentes              |
+| `categoriaActiva` + `renderProyectos()` | `useState` y re-render automático      |
+| `forEach` + `appendChild`               | `map` con `key`                        |
+| Una función por tarjeta                 | Un componente por tarjeta (props)      |
+
+## Unidad V: publicación, HTTPS e IA
+
+**IA:** sección "Asistente con IA". El navegador llama a `/api/chat` (servidor Node), que consulta la API gratuita de Google Gemini con el contexto del portafolio (también admite Claude). La clave vive solo en el servidor (`GEMINI_API_KEY`), con límite de 10 preguntas por minuto y validación de entrada.
+
+**Seguridad:** `helmet` (HSTS, CSP, nosniff), redirección HTTP a HTTPS en producción y HTTPS local con certificado SSL/TLS.
+
+### Servidor local con HTTPS
+
 ```bash
-npm run build && node --env-file=.env server.js
+cp .env.example .env     # pega tu GEMINI_API_KEY (gratis en aistudio.google.com/apikey)
+npm install
+npm run build
+npm run cert             # crea certs/key.pem y certs/cert.pem (autofirmado)
+npm start                # https://localhost:3443
 ```
-HTTPS local con certificado (mkcert):
+
+El navegador avisará que el certificado es autofirmado; es normal en pruebas locales.
+
+### Nube (HTTPS automático con Let's Encrypt)
+
+1. Sube el proyecto a GitHub (`.env` y `certs/` ya están en `.gitignore`).
+2. En Render: New > Blueprint, elige el repo (usa `render.yaml`) y agrega la variable `GEMINI_API_KEY`.
+3. Render entrega una URL `https://...onrender.com` con certificado válido.
+
+### Desarrollo
+
 ```bash
-mkcert -install && mkdir certs && mkcert -key-file certs/localhost-key.pem -cert-file certs/localhost.pem localhost
-SSL_KEY=certs/localhost-key.pem SSL_CERT=certs/localhost.pem node --env-file=.env server.js
+npm start          # terminal 1: API (HTTP en :3000 si no hay certs/)
+npm run dev        # terminal 2: React con recarga en caliente
 ```
 
-## Despliegue en la nube (Render, con HTTPS automático)
-1. Sube el repo a GitHub. 2. En Render: *New → Web Service* → conecta el repo.
-3. Build: `npm install && npm run build` · Start: `npm start`.
-4. Variables: `ANTHROPIC_API_KEY` y `NODE_ENV=production`.
-5. Render emite el certificado TLS (Let's Encrypt) y redirige HTTP → HTTPS.
+### Alternativa: Netlify (Netlify Server, Early Access)
 
-## Imágenes
-Copia tu carpeta original `imagenes/` dentro de `public/imagenes/`.
+Archivos usados: `netlify.toml` (compilación y cabeceras) y `netlify/server/index.mjs` (atiende solo `/api/chat`, reutilizando `server/api.js`). Netlify sirve primero `dist/` y manda al servidor todo lo demás.
+
+1. Sube el proyecto a GitHub.
+2. En netlify.com: Add new project > Import from Git, elige el repositorio.
+3. Comprueba que use `npm run build` y publique `dist` (ya están en `netlify.toml`).
+4. En Project configuration > Environment variables agrega `GEMINI_API_KEY`.
+5. Despliega y abre la URL `https://....netlify.app` (HTTPS automático).
