@@ -5,6 +5,9 @@
 [build.environment]
   # Netlify Server requiere Node 24 o superior
   NODE_VERSION = "24"
+  # MODELO_IA solo contiene el nombre del modelo de IA (no es un secreto) y aparece
+  # como valor por defecto en el código, así que se excluye del escaneo de secretos.
+  SECRETS_SCAN_OMIT_KEYS = "MODELO_IA"
 
 # Cabeceras de seguridad para el sitio estático (Netlify ya entrega HTTPS)
 [[headers]]
